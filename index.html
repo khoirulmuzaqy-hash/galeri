@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Fotomu di FF Flash Frame</title>
+<style>
+:root{--biru:#1034a6;--tua:#08164a;--batu:#8ca8c3;--merah:#e8220a;--muda:#dfe8f0}
+*{box-sizing:border-box}body{margin:0;background:var(--biru);color:#fff;font:17px/1.45 system-ui,-apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:760px;margin:auto;padding:22px 18px 60px}h1{font-size:27px;line-height:1.15;margin:0 0 4px;font-weight:800;text-wrap:balance}h2{font-size:20px;margin:34px 0 12px}p{margin:0}
+button,.tb{font:700 17px/1.2 system-ui,-apple-system,Roboto,sans-serif;border:0;min-height:52px;padding:14px 20px;background:var(--merah);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.dua{background:var(--tua)}button:disabled{opacity:.55}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#utama{margin:18px 0 14px;text-align:center}#utama img,#utama video{max-width:100%;max-height:66vh;display:inline-block;box-shadow:0 8px 0 var(--tua)}
+.aksi{display:grid;gap:10px;grid-template-columns:1fr 1fr}.aksi>*{width:100%}.lebar{grid-column:1/-1}
+#kisi{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
+.f{position:relative;padding:0;aspect-ratio:3/2;min-height:0;background:var(--batu);overflow:hidden}.f img{width:100%;height:100%;object-fit:cover;display:block}
+.f b{position:absolute;left:6px;top:6px;background:var(--merah);font-size:12px;padding:3px 7px}
+.ket{color:var(--muda);font-size:15px;margin-top:12px}.ket a{color:#fff}
+.lapis{position:fixed;inset:0;background:var(--tua);display:none;flex-direction:column;z-index:5}.lapis.buka{display:flex}
+.panggung{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}.panggung img,.panggung video{max-width:100%;max-height:100%}
+.bawah{padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.bawah button{flex:1;min-width:120px}
+#arK{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#arP{position:absolute;left:16px;right:16px;bottom:14px;background:rgba(8,22,74,.86);padding:12px 16px;text-align:center}#arP:empty{display:none}
+#arV{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none}[hidden]{display:none!important}
+</style></head><body>
+<main><h1 id="judul">Fotomu</h1><p id="info">Memuat foto...</p>
+<div id="utama"></div>
+<div class="aksi" id="aksi" hidden><button id="bAr" class="lebar" hidden>Hidupkan cetakan</button><button id="bHasil" class="dua">Simpan foto jadi</button><button id="bLive" class="dua" hidden>Simpan live</button><button id="bSemua" class="lebar dua">Simpan semua</button></div>
+<h2 id="hKisi" hidden>Semua foto</h2><div id="kisi"></div>
+<p class="ket" id="ket" hidden>Foto dihapus otomatis 14 hari setelah acara. Kalau tombol simpan tidak jalan, <a id="drv" target="_blank" rel="noopener">buka di Google Drive</a>.</p></main>
+<div class="lapis" id="lihat" role="dialog" aria-label="Lihat foto"><div class="panggung" id="lP"></div><div class="bawah"><button class="dua" id="lT">Tutup</button><button class="dua" id="lG" hidden>Lihat live</button><button id="lS">Simpan</button></div></div>
+<div class="lapis" id="ar" role="dialog" aria-label="Kamera cetakan hidup"><div class="panggung"><canvas id="arK"></canvas><video id="arC" playsinline muted hidden></video><p id="arP" aria-live="polite"></p></div><div class="bawah"><button class="dua" id="arT">Tutup</button><button id="arR" disabled>Rekam</button></div></div>
+<video id="arV" playsinline muted loop></video>
+<script>
+(function(){
+  var MINDAR='https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js';
+  var $=function(i){return document.getElementById(i)},h={},S='@@S@@',D='';
+  if(S.charAt(0)==='@'){location.hash.slice(1).split('&').forEach(function(x){var a=x.split('=');h[a[0]]=a[1];});S=h.s||'';D=h.d||'';}
+  var luar=!!(window.google&&google.script&&google.script.run),foto=[],hasil=null,gerak=null,simpanan={},kunci='';
+  // Data dari Google Drive usaha, lewat Apps Script.
+  function tanya(aksi,id){
+    if(luar)return new Promise(function(ok,no){google.script.run.withSuccessHandler(ok).withFailureHandler(no)[aksi](S,id||'');});
+    if(!/^[\w-]+$/.test(S)||!/^[\w-]+$/.test(D))return Promise.reject(new Error('Link tidak lengkap.'));
+    return fetch('https://script.google.com/macros/s/'+D+'/exec?aksi='+aksi+'&s='+S+'&f='+(id||'')).then(function(r){return r.json();});
+  }
+  function ambil(f){
+    if(!simpanan[f.id])simpanan[f.id]=tanya('berkas',f.id).then(function(r){if(!r.ok)throw new Error(r.pesan);var s=atob(r.data),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new File([u],f.nama,{type:r.tipe});}).catch(function(e){delete simpanan[f.id];throw e;});
+    return simpanan[f.id];
+  }
+  var alamat={};function url(f){return ambil(f).then(function(b){return alamat[f.id]||(alamat[f.id]=URL.createObjectURL(b));});}
+  function gambar(f,lebar){var i=new Image();i.alt=f.nama;i.referrerPolicy='no-referrer';i.onerror=function(){i.onerror=null;url(f).then(function(u){i.src=u;});};i.src='https://drive.google.com/thumbnail?id='+f.id+'&sz=w'+lebar;return i;}
+  function film(u){var v=document.createElement('video');v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.setAttribute('playsinline','');v.src=u;v.play().catch(function(){});return v;}
+  // Lembar bagikan HP bisa langsung menyimpan ke galeri. Selain itu, unduhan biasa.
+  function simpan(files){
+    function unduh(){files.forEach(function(b,i){setTimeout(function(){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=b.name;document.body.appendChild(a);a.click();a.remove();},i*450);});}
+    if(/Android|iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:files}))return navigator.share({files:files}).catch(function(e){if(e.name!=='AbortError')unduh();});
+    unduh();return Promise.resolve();
+  }
+  // Berkas disiapkan dulu, lalu ketukan kedua menyimpan (aturan browser HP).
+  function tombolSimpan(b,f,teks){
+    var siap=null;b.textContent=teks;b.onclick=function(){if(siap)return simpan([siap]);b.disabled=true;b.textContent='Menyiapkan...';ambil(f).then(function(x){siap=x;b.textContent=teks;b.disabled=false;simpan([x]);},function(){b.disabled=false;b.textContent='Gagal, coba lagi';});};
+  }
+  function semua(){
+    var b=$('bSemua'),daftar=[hasil,gerak].concat(foto.map(function(x){return x.f;}),foto.map(function(x){return x.live;}),lain).filter(Boolean),bagian=[],ke=0;
+    for(var i=0;i<daftar.length;i+=10)bagian.push(daftar.slice(i,i+10));
+    function siapkan(){
+      if(ke>=bagian.length){b.textContent='Semua sudah disimpan';b.disabled=false;b.onclick=semua;return;}
+      var isi=bagian[ke],hasilnya=[],n=0;b.disabled=true;
+      (function maju(){if(n>=isi.length){b.disabled=false;b.textContent='Simpan '+isi.length+' file'+(bagian.length>1?' (bagian '+(ke+1)+' dari '+bagian.length+')':'');b.onclick=function(){simpan(hasilnya).then(function(){ke++;siapkan();});};return;}
+        b.textContent='Menyiapkan '+(n+1)+' dari '+isi.length+'...';ambil(isi[n]).then(function(x){hasilnya.push(x);n++;maju();},function(){b.disabled=false;b.textContent='Internet putus. Coba lagi';b.onclick=siapkan;});})();
+    }
+    siapkan();
+  }
+  var lain=[];
+  function lihat(x){
+    var p=$('lP'),g=$('lG');p.replaceChildren(gambar(x.f,1600));$('lihat').classList.add('buka');tombolSimpan($('lS'),x.f,'Simpan foto');g.hidden=!x.live;g.textContent='Lihat live';g.disabled=false;
+    g.onclick=function(){g.disabled=true;g.textContent='Memuat...';url(x.live).then(function(u){if(!$('lihat').classList.contains('buka'))return;p.replaceChildren(/gif$/.test(x.live.nama)?Object.assign(new Image(),{src:u}):film(u));g.hidden=true;tombolSimpan($('lS'),x.live,'Simpan live');},function(){g.disabled=false;g.textContent='Coba lagi';});};
+  }
+  $('lT').onclick=function(){$('lihat').classList.remove('buka');$('lP').replaceChildren();};
+  function susun(r){
+    var baru=JSON.stringify(r.berkas);if(baru===kunci)return;kunci=baru;foto=[];lain=[];
+    var nm={};r.berkas.forEach(function(f){nm[f.nama]=f;});
+    var lama=hasil,sblm=gerak,ke='';for(var i=2;nm['hasil-'+i+'.jpg'];i++)ke='-'+i;hasil=nm['hasil'+ke+'.jpg']||null;gerak=nm['hasil-live'+ke+'.mp4']||nm['hasil-live'+ke+'.gif']||null;var awal=!lama||(hasil&&hasil.id!==lama.id);if(sblm&&(!gerak||gerak.id!==sblm.id))sblm=null;if(!gerak)$('bLive').hidden=true;
+    r.berkas.forEach(function(f){var m=/^foto-(\d+)(-asli)?\.jpg$/.exec(f.nama);if(m)foto.push({n:+m[1],f:f,live:nm['live-'+m[1]+'.mp4']||nm['live-'+m[1]+'.gif']});});foto.sort(function(a,b){return a.n-b.n;});if(nm['gerak.gif'])lain.push(nm['gerak.gif']);
+    $('aksi').hidden=!hasil;$('hKisi').hidden=!foto.length;
+    if(hasil&&awal){$('utama').replaceChildren(gambar(hasil,1200));tombolSimpan($('bHasil'),hasil,'Simpan foto jadi');}
+    if(gerak&&!sblm){$('bLive').hidden=false;tombolSimpan($('bLive'),gerak,'Simpan live');url(gerak).then(function(u){$('utama').replaceChildren(/gif$/.test(gerak.nama)?Object.assign(new Image(),{src:u}):film(u));},function(){});}
+    var fp=document.featurePolicy;$('bAr').hidden=!(hasil&&nm['hasil-live'+ke+'.mp4']&&navigator.mediaDevices&&(!fp||fp.allowsFeature('camera')));
+    if(!$('bSemua').disabled&&!/bagian|file/.test($('bSemua').textContent)){$('bSemua').textContent='Simpan semua';$('bSemua').onclick=semua;}
+    $('kisi').replaceChildren.apply($('kisi'),foto.map(function(x){var b=document.createElement('button');b.className='f';b.setAttribute('aria-label','Foto '+x.n);b.appendChild(gambar(x.f,500));if(x.live){var t=document.createElement('b');t.textContent='Live';b.appendChild(t);}b.onclick=function(){lihat(x);};return b;}));
+  }
+  var kali=0;
+  function muat(){tanya('lihat').then(function(r){
+      if(!r.ok)throw new Error(r.pesan);$('judul').textContent=r.event;$('drv').href=r.drive;$('ket').hidden=false;susun(r);
+      $('info').textContent=r.selesai?foto.length+' foto siap disimpan.':'Foto sedang masuk. Halaman ini memperbarui sendiri.';
+      if(!r.selesai&&kali++<60)setTimeout(muat,kali<12?5000:15000);
+    }).catch(function(e){$('info').textContent=/Error|fetch|JSON|load/i.test(String(e.message))||!e.message?'Internet putus atau link salah. Muat ulang halaman ini.':e.message;});}
+  muat();
+
+  // ---- Hidupkan cetakan: kamera HP mengenali foto cetak, lalu memutar live foto di atasnya ----
+  var ar=null;
+  function kali4(m,x,y){return[m[0]*x+m[4]*y+m[12],m[1]*x+m[5]*y+m[13],m[2]*x+m[6]*y+m[14],m[3]*x+m[7]*y+m[15]];}
+  function titik(a,x,y){var v=kali4(a.m,x,y),p=a.proj,cx=p[0]*v[0]+p[4]*v[1]+p[8]*v[2]+p[12]*v[3],cy=p[1]*v[0]+p[5]*v[1]+p[9]*v[2]+p[13]*v[3],cw=p[3]*v[0]+p[7]*v[1]+p[11]*v[2]+p[15]*v[3];return[(cx/cw+1)/2*a.k.width,(1-cy/cw)/2*a.k.height];}
+  function segitiga(c,v,s,d){
+    var x0=s[0][0],y0=s[0][1],x1=s[1][0],y1=s[1][1],x2=s[2][0],y2=s[2][1],q=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0);if(!q)return;
+    function pas(i){var u0=d[0][i],u1=d[1][i],u2=d[2][i],a=((u1-u0)*(y2-y0)-(u2-u0)*(y1-y0))/q,b=((u2-u0)*(x1-x0)-(u1-u0)*(x2-x0))/q;return[a,b,u0-a*x0-b*y0];}
+    var X=pas(0),Y=pas(1),mx=(d[0][0]+d[1][0]+d[2][0])/3,my=(d[0][1]+d[1][1]+d[2][1])/3;
+    c.save();c.beginPath();d.forEach(function(p,i){var dx=p[0]-mx,dy=p[1]-my,l=Math.hypot(dx,dy)||1,k=1+1.2/l;c[i?'lineTo':'moveTo'](mx+dx*k,my+dy*k);});c.clip();c.transform(X[0],Y[0],X[1],Y[1],X[2],Y[2]);c.drawImage(v,0,0);c.restore();
+  }
+  function lukis(a){
+    if(ar!==a)return;requestAnimationFrame(function(){lukis(a);});if(a.cam.readyState<2)return;
+    var c=a.k.getContext('2d');c.drawImage(a.cam,0,0,a.k.width,a.k.height);a.kerja.getContext('2d').drawImage(a.cam,0,0,a.kerja.width,a.kerja.height);
+    if(!a.m||a.v.readyState<2)return;
+    var N=6,W=a.v.videoWidth,H=a.v.videoHeight,g=[];for(var j=0;j<=N;j++)for(var i=0;i<=N;i++)g.push({s:[W*i/N,H*j/N],d:titik(a,a.uk[0]*i/N,a.uk[1]*(1-j/N))});
+    for(j=0;j<N;j++)for(i=0;i<N;i++){var A=g[j*(N+1)+i],B=g[j*(N+1)+i+1],C=g[(j+1)*(N+1)+i],E=g[(j+1)*(N+1)+i+1];segitiga(c,a.v,[A.s,B.s,C.s],[A.d,B.d,C.d]);segitiga(c,a.v,[B.s,E.s,C.s],[B.d,E.d,C.d]);}
+  }
+  function pesanAr(t){$('arP').textContent=t;}
+  function tutupAr(){var a=ar;ar=null;$('ar').classList.remove('buka');if(!a)return;if(a.rek&&a.rek.state==='recording'){a.buang=true;a.rek.stop();}if(a.ctl)try{a.ctl.dispose();}catch(e){}if(a.aliran)a.aliran.getTracks().forEach(function(t){t.stop();});$('arV').pause();}
+  $('arT').onclick=tutupAr;
+  $('bAr').onclick=async function(){
+    var a=ar={m:null,v:$('arV'),cam:$('arC'),k:$('arK'),kerja:document.createElement('canvas')},mati=function(){return ar!==a;};window.__ar=a;
+    $('ar').classList.add('buka');$('arR').disabled=true;$('arR').textContent='Rekam';$('arR').onclick=null;pesanAr('Membuka kamera...');
+    a.v.play().catch(function(){});
+    try{
+      try{a.aliran=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});}catch(e){throw new Error(luar?'Google menutup kamera di halaman ini. Pakai tombol Simpan live saja.':'Kamera tidak diizinkan. Izinkan kamera di browser, lalu coba lagi.');}
+      if(mati()){a.aliran.getTracks().forEach(function(t){t.stop();});return;}
+      a.cam.srcObject=a.aliran;await a.cam.play();a.k.width=a.cam.videoWidth;a.k.height=a.cam.videoHeight;
+      var k=640/Math.max(a.k.width,a.k.height);a.kerja.width=Math.round(a.k.width*k);a.kerja.height=Math.round(a.k.height*k);lukis(a);
+      pesanAr('Menyiapkan fotomu...');
+      var u=await Promise.all([url(hasil),url(gerak),import(MINDAR)]);if(mati())return;
+      a.v.src=u[1];a.v.play().catch(function(){});
+      var im=new Image();im.src=u[0];await im.decode();var z=Math.min(1,Math.sqrt(240000/(im.naturalWidth*im.naturalHeight))),kc=document.createElement('canvas');kc.width=Math.round(im.naturalWidth*z);kc.height=Math.round(im.naturalHeight*z);kc.getContext('2d').drawImage(im,0,0,kc.width,kc.height);
+      var M=u[2],kp=new M.Compiler();await kp.compileImageTargets([kc],function(p){if(!mati())pesanAr('Menyiapkan fotomu... '+Math.round(p)+'%');});if(mati())return;
+      var ct=a.ctl=new M.Controller({inputWidth:a.kerja.width,inputHeight:a.kerja.height,maxTrack:1,filterMinCF:.001,filterBeta:.01,missTolerance:8,warmupTolerance:3,onUpdate:function(d){if(d.type!=='updateMatrix'||mati())return;var ada=!!d.worldMatrix;if(ada!==!!a.m)pesanAr(ada?'':'Arahkan kamera ke cetakanmu');a.m=d.worldMatrix;}});
+      a.uk=ct.addImageTargetsFromBuffer(kp.exportData()).dimensions[0];a.proj=ct.getProjectionMatrix();ct.dummyRun(a.kerja);ct.processVideo(a.kerja);pesanAr('Arahkan kamera ke cetakanmu');rekam(a);
+    }catch(e){if(!mati())pesanAr(e&&e.message&&!/import|fetch|module/i.test(e.message)?e.message:'Gagal memuat. Cek internet, lalu coba lagi.');}
+  };
+  function rekam(a){
+    var b=$('arR');if(!window.MediaRecorder||!a.k.captureStream){b.hidden=true;return;}b.disabled=false;
+    b.onclick=function(){
+      if(a.rek&&a.rek.state==='recording')return a.rek.stop();
+      var t=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'].filter(function(x){return MediaRecorder.isTypeSupported(x);})[0],isi=[],r=a.rek=new MediaRecorder(a.k.captureStream(30),{mimeType:t,videoBitsPerSecond:6e6});
+      r.ondataavailable=function(e){if(e.data.size)isi.push(e.data);};
+      r.onstop=function(){if(a.buang)return;var tipe=t.split(';')[0],f=new File(isi,'cetakan-hidup.'+(tipe==='video/mp4'?'mp4':'webm'),{type:tipe});b.textContent='Simpan video';b.onclick=function(){simpan([f]).then(function(){b.textContent='Rekam lagi';rekam(a);});};};
+      r.start();b.textContent='Berhenti';setTimeout(function(){if(r.state==='recording')r.stop();},20000);
+    };
+  }
+})();
+</script></body></html>
