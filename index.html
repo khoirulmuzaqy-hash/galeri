@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Fotomu di FF Flash Frame</title>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Fotomu di Flash Frame</title>
+<meta property="og:title" content="Fotomu sudah jadi! 📸"><meta property="og:description" content="Buka, lihat live-nya, lalu simpan ke HP-mu."><meta property="og:site_name" content="Flash Frame"><meta property="og:type" content="website"><meta property="og:image" content="https://khoirulmuzaqy-hash.github.io/galeri/pratinjau.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <style>
 :root{--biru:#1034a6;--tua:#08164a;--batu:#8ca8c3;--merah:#e8220a;--muda:#dfe8f0}
 *{box-sizing:border-box}body{margin:0;background:var(--biru);color:#fff;font:17px/1.45 system-ui,-apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -7,7 +8,7 @@ main{max-width:760px;margin:auto;padding:22px 18px 60px}h1{font-size:27px;line-h
 button,.tb{font:700 17px/1.2 system-ui,-apple-system,Roboto,sans-serif;border:0;min-height:52px;padding:14px 20px;background:var(--merah);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
 .dua{background:var(--tua)}button:disabled{opacity:.55}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #utama{margin:18px 0 14px;text-align:center}#utama img,#utama video{max-width:100%;max-height:66vh;display:inline-block;box-shadow:0 8px 0 var(--tua)}
-.aksi{display:grid;gap:10px;grid-template-columns:1fr 1fr}.aksi>*{width:100%}.lebar{grid-column:1/-1}
+.aksi{display:flex;flex-wrap:wrap;gap:10px}.aksi>*{flex:1 1 calc(50% - 5px)}.aksi>.lebar{flex-basis:100%}
 #kisi{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}
 .f{position:relative;padding:0;aspect-ratio:3/2;min-height:0;background:var(--batu);overflow:hidden}.f img{width:100%;height:100%;object-fit:cover;display:block}
 .f b{position:absolute;left:6px;top:6px;background:var(--merah);font-size:12px;padding:3px 7px}
@@ -16,16 +17,18 @@ button,.tb{font:700 17px/1.2 system-ui,-apple-system,Roboto,sans-serif;border:0;
 .panggung{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}.panggung img,.panggung video{max-width:100%;max-height:100%}
 .bawah{padding:12px 16px calc(14px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.bawah button{flex:1;min-width:120px}
 #arK{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#arP{position:absolute;left:16px;right:16px;bottom:14px;background:rgba(8,22,74,.86);padding:12px 16px;text-align:center}#arP:empty{display:none}
-#arV{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none}[hidden]{display:none!important}
+#arV{position:absolute;width:2px;height:2px;opacity:.01;pointer-events:none}#kabar{position:fixed;left:16px;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));max-width:520px;margin:auto;background:#fff;color:var(--tua);font-weight:700;padding:14px 18px;text-align:center;box-shadow:0 6px 0 var(--tua);z-index:9}#kabar:empty{display:none}
+[hidden]{display:none!important}
 </style></head><body>
 <main><h1 id="judul">Fotomu</h1><p id="info">Memuat foto...</p>
 <div id="utama"></div>
-<div class="aksi" id="aksi" hidden><button id="bAr" class="lebar" hidden>Hidupkan cetakan</button><button id="bHasil" class="dua">Simpan foto jadi</button><button id="bLive" class="dua" hidden>Simpan live</button><button id="bSemua" class="lebar dua">Simpan semua</button></div>
+<div class="aksi" id="aksi" hidden><button id="bAr" class="lebar" hidden>Hidupkan cetakan</button><button id="bHasil" class="dua">Simpan foto</button><button id="bLive" class="dua" hidden>Simpan live</button><button id="bSemua" class="dua">Simpan semua</button><button id="bBagi" class="dua" hidden>Bagikan</button></div>
+<p class="ket" id="cara" hidden></p>
 <h2 id="hKisi" hidden>Semua foto</h2><div id="kisi"></div>
 <p class="ket" id="ket" hidden>Foto dihapus otomatis 14 hari setelah acara. Kalau tombol simpan tidak jalan, <a id="drv" target="_blank" rel="noopener">buka di Google Drive</a>.</p></main>
 <div class="lapis" id="lihat" role="dialog" aria-label="Lihat foto"><div class="panggung" id="lP"></div><div class="bawah"><button class="dua" id="lT">Tutup</button><button class="dua" id="lG" hidden>Lihat live</button><button id="lS">Simpan</button></div></div>
 <div class="lapis" id="ar" role="dialog" aria-label="Kamera cetakan hidup"><div class="panggung"><canvas id="arK"></canvas><video id="arC" playsinline muted hidden></video><p id="arP" aria-live="polite"></p></div><div class="bawah"><button class="dua" id="arT">Tutup</button><button id="arR" disabled>Rekam</button></div></div>
-<video id="arV" playsinline muted loop></video>
+<video id="arV" playsinline muted loop></video><p id="kabar" role="status"></p>
 <script>
 (function(){
   var MINDAR='https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js';
@@ -45,19 +48,40 @@ button,.tb{font:700 17px/1.2 system-ui,-apple-system,Roboto,sans-serif;border:0;
   var alamat={};function url(f){return ambil(f).then(function(b){return alamat[f.id]||(alamat[f.id]=URL.createObjectURL(b));});}
   function gambar(f,lebar){var i=new Image();i.alt=f.nama;i.referrerPolicy='no-referrer';i.onerror=function(){i.onerror=null;url(f).then(function(u){i.src=u;});};i.src='https://drive.google.com/thumbnail?id='+f.id+'&sz=w'+lebar;return i;}
   function film(u){var v=document.createElement('video');v.muted=true;v.loop=true;v.autoplay=true;v.playsInline=true;v.setAttribute('playsinline','');v.src=u;v.play().catch(function(){});return v;}
-  // Lembar bagikan HP bisa langsung menyimpan ke galeri. Selain itu, unduhan biasa.
+  // Android dan komputer: unduhan biasa, langsung masuk ke HP. iPhone: unduhan biasa masuk ke aplikasi File,
+  // bukan Foto, jadi tetap lewat lembar bagikan yang punya tombol "Simpan Gambar".
+  var UA=navigator.userAgent,android=/Android/.test(UA),dalam=/; wv\)/.test(UA),bisaBagi=function(f){return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:f}));},apel=/iPhone|iPad|iPod/.test(UA)&&bisaBagi([new File(['x'],'x.jpg',{type:'image/jpeg'})]),jam=0;
+  function kabar(t){$('kabar').textContent=t;clearTimeout(jam);jam=setTimeout(function(){$('kabar').textContent='';},6000);}
+  function unduh(files){
+    files.forEach(function(b){var a=document.createElement('a'),u=URL.createObjectURL(b);a.href=u;a.download=b.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},60000);});
+    kabar(dalam?'Kalau foto belum ada di Galeri, buka halaman ini di Chrome.':android?'Tersimpan! Cek Galeri, album Download.':'Tersimpan! Cek folder Download.');
+    return new Promise(function(ok){setTimeout(ok,450);});
+  }
   function simpan(files){
-    function unduh(){files.forEach(function(b,i){setTimeout(function(){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=b.name;document.body.appendChild(a);a.click();a.remove();},i*450);});}
-    if(/Android|iPhone|iPad|iPod/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:files}))return navigator.share({files:files}).catch(function(e){if(e.name!=='AbortError')unduh();});
-    unduh();return Promise.resolve();
+    if(apel&&bisaBagi(files))return navigator.share({files:files}).catch(function(e){if(e.name!=='AbortError')return unduh(files);});
+    return unduh(files);
+  }
+  function bagikan(){
+    var b=$('bBagi'),f=hasil;b.disabled=true;
+    ambil(f).then(function(x){b.disabled=false;b.textContent='Bagikan';return navigator.share({files:[x],text:'Gaya kita di Flash Frame! 📸 Kamu tim pose yang mana?'});}).catch(function(e){b.disabled=false;if(e.name!=='AbortError')b.textContent=e.name==='NotAllowedError'?'Siap, tekan lagi':'Gagal, coba lagi';});
   }
   // Berkas disiapkan dulu, lalu ketukan kedua menyimpan (aturan browser HP).
   function tombolSimpan(b,f,teks){
     var siap=null;b.textContent=teks;b.onclick=function(){if(siap)return simpan([siap]);b.disabled=true;b.textContent='Menyiapkan...';ambil(f).then(function(x){siap=x;b.textContent=teks;b.disabled=false;simpan([x]);},function(){b.disabled=false;b.textContent='Gagal, coba lagi';});};
   }
   function semua(){
-    var b=$('bSemua'),daftar=[hasil,gerak].concat(foto.map(function(x){return x.f;}),foto.map(function(x){return x.live;}),lain).filter(Boolean),bagian=[],ke=0;
+    var b=$('bSemua');b.onclick=null;
+    var daftar=[hasil,gerak].concat(foto.map(function(x){return x.f;}),foto.map(function(x){return x.live;}),lain).filter(Boolean),bagian=[],ke=0;
     for(var i=0;i<daftar.length;i+=10)bagian.push(daftar.slice(i,i+10));
+    // Android dan komputer: sekali tekan, tiap file langsung diunduh begitu siap.
+    if(!apel){
+      var n=0;
+      (function maju(){
+        b.disabled=true;if(n>=daftar.length){b.disabled=false;b.textContent='Semua tersimpan';b.onclick=semua;return;}
+        b.textContent='Menyimpan '+(n+1)+' dari '+daftar.length+'...';
+        ambil(daftar[n]).then(function(x){return unduh([x]);}).then(function(){n++;maju();},function(){b.disabled=false;b.textContent='Internet putus. Lanjutkan';b.onclick=maju;});
+      })();return;
+    }
     function siapkan(){
       if(ke>=bagian.length){b.textContent='Semua sudah disimpan';b.disabled=false;b.onclick=semua;return;}
       var isi=bagian[ke],hasilnya=[],n=0;b.disabled=true;
@@ -78,16 +102,16 @@ button,.tb{font:700 17px/1.2 system-ui,-apple-system,Roboto,sans-serif;border:0;
     var lama=hasil,sblm=gerak,ke='';for(var i=2;nm['hasil-'+i+'.jpg'];i++)ke='-'+i;hasil=nm['hasil'+ke+'.jpg']||null;gerak=nm['hasil-live'+ke+'.mp4']||nm['hasil-live'+ke+'.gif']||null;var awal=!lama||(hasil&&hasil.id!==lama.id);if(sblm&&(!gerak||gerak.id!==sblm.id))sblm=null;if(!gerak)$('bLive').hidden=true;
     r.berkas.forEach(function(f){var m=/^foto-(\d+)(-asli)?\.jpg$/.exec(f.nama);if(m)foto.push({n:+m[1],f:f,live:nm['live-'+m[1]+'.mp4']||nm['live-'+m[1]+'.gif']});});foto.sort(function(a,b){return a.n-b.n;});if(nm['gerak.gif'])lain.push(nm['gerak.gif']);
     $('aksi').hidden=!hasil;$('hKisi').hidden=!foto.length;
-    if(hasil&&awal){$('utama').replaceChildren(gambar(hasil,1200));tombolSimpan($('bHasil'),hasil,'Simpan foto jadi');}
+    if(hasil&&awal){$('utama').replaceChildren(gambar(hasil,1200));tombolSimpan($('bHasil'),hasil,'Simpan foto');ambil(hasil).catch(function(){});$('bBagi').hidden=!bisaBagi([new File(['x'],'x.jpg',{type:'image/jpeg'})]);$('bBagi').onclick=bagikan;$('bBagi').textContent='Bagikan';}
     if(gerak&&!sblm){$('bLive').hidden=false;tombolSimpan($('bLive'),gerak,'Simpan live');url(gerak).then(function(u){$('utama').replaceChildren(/gif$/.test(gerak.nama)?Object.assign(new Image(),{src:u}):film(u));},function(){});}
     var fp=document.featurePolicy;$('bAr').hidden=!(hasil&&nm['hasil-live'+ke+'.mp4']&&navigator.mediaDevices&&(!fp||fp.allowsFeature('camera')));
-    if(!$('bSemua').disabled&&!/bagian|file/.test($('bSemua').textContent)){$('bSemua').textContent='Simpan semua';$('bSemua').onclick=semua;}
+    if(!$('bSemua').disabled&&!/bagian|file|Lanjut/.test($('bSemua').textContent)){$('bSemua').textContent='Simpan semua';$('bSemua').onclick=semua;}
     $('kisi').replaceChildren.apply($('kisi'),foto.map(function(x){var b=document.createElement('button');b.className='f';b.setAttribute('aria-label','Foto '+x.n);b.appendChild(gambar(x.f,500));if(x.live){var t=document.createElement('b');t.textContent='Live';b.appendChild(t);}b.onclick=function(){lihat(x);};return b;}));
   }
   var kali=0;
   function muat(){tanya('lihat').then(function(r){
-      if(!r.ok)throw new Error(r.pesan);$('judul').textContent=r.event;$('drv').href=r.drive;$('ket').hidden=false;susun(r);
-      $('info').textContent=r.selesai?foto.length+' foto siap disimpan.':'Foto sedang masuk. Halaman ini memperbarui sendiri.';
+      if(!r.ok)throw new Error(r.pesan);$('judul').textContent=r.event;$('drv').href=r.drive;$('ket').hidden=false;$('cara').textContent=apel?'Setelah menekan simpan, pilih "Simpan Gambar" atau "Simpan Video".':'Foto langsung masuk ke HP-mu. Kalau browser bertanya soal beberapa file, pilih Izinkan.';$('cara').hidden=!hasil&&!r.berkas.length;susun(r);
+      $('info').textContent=r.selesai?'Fotomu sudah jadi! '+foto.length+' foto siap disimpan.':'Foto sedang masuk. Halaman ini memperbarui sendiri.';
       if(!r.selesai&&kali++<60)setTimeout(muat,kali<12?5000:15000);
     }).catch(function(e){$('info').textContent=/Error|fetch|JSON|load/i.test(String(e.message))||!e.message?'Internet putus atau link salah. Muat ulang halaman ini.':e.message;});}
   muat();
